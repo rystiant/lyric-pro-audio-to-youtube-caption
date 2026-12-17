@@ -1,4 +1,4 @@
-# 🎵 SRT LYRIC PRO — Audio to YouTube Caption (.SRT)
+# 🎵 LYRIC PRO — Audio to YouTube Caption (.SRT)
 **Powered by WSA STUDIO PRO / WSA STUDIOS**
 
 Aplikasi web satu file (*Single-File Architecture*) untuk mengubah file audio lagu (`.wav`, `.mp3`, `.flac`, `.m4a`, `.ogg`) menjadi lirik berwaktu (*timestamped*) berstandar SubRip (`.srt`) siap unggah ke YouTube Studio.
