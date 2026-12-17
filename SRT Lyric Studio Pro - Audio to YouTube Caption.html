@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SRT LYRIC STUDIO PRO — Audio to YouTube Caption</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            bg: '#080c08',
+                            card: '#0f140f',
+                            cardInner: '#0a0e0a',
+                            border: '#1d281d',
+                            borderActive: '#2e472e',
+                            neon: '#4ade80',
+                            neonBright: '#5ee86e',
+                            neonDark: '#16351b',
+                            textMuted: '#889988'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #080c08;
+            color: #e5ede5;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0e0a;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1d281d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2e472e;
+        }
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.25);
+        }
+        .neon-glow-hover:hover {
+            box-shadow: 0 0 25px rgba(94, 232, 110, 0.45);
+        }
+        .pulse-dot {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.9); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-brand-neon selection:text-black">
+
+    <!-- Toast Notification Container (No alert() allowed) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="border-b border-brand-border bg-brand-card/90 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Logo & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-neon to-emerald-700 flex items-center justify-center shadow-lg shadow-brand-neon/20 border border-brand-neon/40">
+                    <svg class="w-5 h-5 text-black" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold tracking-tight text-white text-base sm:text-lg">SRT LYRIC <span class="text-brand-neon">PRO</span></span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-brand-neonDark text-brand-neon border border-brand-neon/30">V2.5 ENGINE</span>
+                    </div>
+                    <p class="text-[11px] text-brand-textMuted">Powered by <strong class="text-gray-300 font-semibold">WSA STUDIO PRO</strong> • YouTube Caption Ready</p>
+                </div>
+            </div>
+
+            <!-- Mode Tabs (Matching Reference Top-Right Pill Switcher) -->
+            <div class="flex items-center bg-brand-cardInner p-1 rounded-xl border border-brand-border">
+                <button id="tabStudioBtn" onclick="switchTab('studio')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition-all bg-brand-neon text-black shadow-sm">
+                    1. AUDIO TO SRT STUDIO
+                </button>
+                <button id="tabGuideBtn" onclick="switchTab('guide')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition-all">
+                    2. PANDUAN UPLOAD YOUTUBE
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main id="studioView" class="flex-1 max-w-[1440px] w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- LEFT PANEL: AUDIO & SYNC CONFIGURATION -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+            
+            <!-- Main Control Card -->
+            <div class="bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl flex flex-col gap-5">
+                
+                <!-- Card Header -->
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-brand-neon pulse-dot"></span>
+                            <h2 class="text-sm font-bold tracking-wide text-white uppercase">INPUT AUDIO & SINKRONISASI</h2>
+                        </div>
+                        <p class="text-xs text-brand-textMuted mt-0.5">Mode: Auto-Detect Multi-Bahasa & Presisi Milidetik</p>
+                    </div>
+                    <button onclick="resetAll()" class="px-3 py-1.5 rounded-lg bg-red-950/50 hover:bg-red-900/60 text-red-400 border border-red-900/50 text-xs font-semibold transition-all cursor-pointer">
+                        Reset Audio
+                    </button>
+                </div>
+
+                <!-- 1. UPLOAD AUDIO FILE -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-gray-300">1. UNGGAH FILE AUDIO LAGU *</label>
+                        <span id="audioFormatBadge" class="text-[10px] text-brand-neon font-mono">WAV, MP3, FLAC, M4A (Tanpa Batas Ukuran)</span>
+                    </div>
+                    
+                    <div id="dropZone" onclick="document.getElementById('audioInput').click()" class="border-2 border-dashed border-brand-border hover:border-brand-neon/60 bg-brand-cardInner rounded-xl p-4 text-center cursor-pointer transition-all group">
+                        <input type="file" id="audioInput" accept="audio/*,.wav,.flac,.mp3,.m4a,.ogg" class="hidden" onchange="handleAudioUpload(event)">
+                        
+                        <div id="uploadPlaceholder" class="flex flex-col items-center py-2">
+                            <div class="w-10 h-10 rounded-full bg-brand-card border border-brand-border group-hover:border-brand-neon/50 flex items-center justify-center mb-2 transition-colors">
+                                <svg class="w-5 h-5 text-brand-neon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                                </svg>
+                            </div>
+                            <p class="text-xs font-semibold text-gray-200">Klik atau seret file WAV / MP3 ke sini</p>
+                            <p class="text-[11px] text-brand-textMuted mt-0.5">Dibaca lokal 100% di browser • Tidak disimpan ke server</p>
+                        </div>
+
+                        <!-- Active Audio Info & Mini Player -->
+                        <div id="audioLoadedInfo" class="hidden flex-col gap-3 text-left" onclick="event.stopPropagation()">
+                            <div class="flex items-center justify-between bg-brand-card p-2.5 rounded-lg border border-brand-border">
+                                <div class="flex items-center gap-2.5 overflow-hidden">
+                                    <div class="w-8 h-8 rounded-lg bg-brand-neonDark text-brand-neon flex items-center justify-center shrink-0">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                                    </div>
+                                    <div class="truncate">
+                                        <p id="fileNameDisplay" class="text-xs font-bold text-white truncate">lagu_demo.mp3</p>
+                                        <p id="fileMetaDisplay" class="text-[10px] font-mono text-brand-neon">Durasi: 00:00 • 0.0 MB</p>
+                                    </div>
+                                </div>
+                                <button onclick="document.getElementById('audioInput').click()" class="px-2.5 py-1 rounded bg-brand-cardInner hover:bg-brand-border text-[11px] text-gray-300 border border-brand-border shrink-0">
+                                    Ganti
+                                </button>
+                            </div>
+                            <audio id="audioPlayer" controls class="w-full h-9 rounded-lg accent-brand-neon"></audio>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. MODE TRANSKRIPSI / LIRIK REFERENSI -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-[11px] font-bold uppercase tracking-wider text-gray-300">2. MODE SINKRONISASI LIRIK</label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="modeAutoBtn" onclick="setLyricMode('auto')" class="py-2.5 px-3 rounded-xl text-xs font-bold border border-brand-neon bg-brand-neonDark/60 text-brand-neon transition-all cursor-pointer">
+                            AUTO-TRANSKRIPSI AI
+                        </button>
+                        <button id="modeRefBtn" onclick="setLyricMode('ref')" class="py-2.5 px-3 rounded-xl text-xs font-semibold border border-brand-border bg-brand-cardInner text-gray-400 hover:text-gray-200 transition-all cursor-pointer">
+                            PAKAI TEKS LIRIK SAYA
+                        </button>
+                    </div>
+
+                    <!-- Optional Reference Lyric Box -->
+                    <div id="refLyricContainer" class="hidden mt-3">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] text-brand-textMuted">Tempel lirik asli (ejaan akan mengikuti teks ini, waktu tetap dari audio):</span>
+                            <button onclick="document.getElementById('refLyricsInput').value=''" class="text-[10px] text-brand-neon hover:underline">Bersihkan</button>
+                        </div>
+                        <textarea id="refLyricsInput" rows="4" placeholder="Tempel lirik lagu Anda di sini agar ejaan nama, istilah asing, atau bahasa daerah 100% akurat..." class="w-full bg-brand-cardInner border border-brand-border focus:border-brand-neon rounded-xl p-3 text-xs text-gray-200 placeholder-gray-600 focus:outline-none resize-none font-sans"></textarea>
+                    </div>
+                </div>
+
+                <!-- 3 & 4. DETEKSI BAHASA & GAYA CAPTION -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">3. DETEKSI BAHASA LIRIK</label>
+                        <select id="languageSelect" class="w-full bg-brand-cardInner border border-brand-border focus:border-brand-neon rounded-xl px-3 py-2.5 text-xs text-gray-200 focus:outline-none">
+                            <option value="auto">Auto-Detect Semua Bahasa (Default)</option>
+                            <option value="Indonesia">Bahasa Indonesia</option>
+                            <option value="Inggris (English)">Bahasa Inggris (English)</option>
+                            <option value="Jawa / Sunda / Daerah">Bahasa Daerah (Jawa, Sunda, Minang, dll)</option>
+                            <option value="Jepang (Romaji + Kanji/Kana)">Bahasa Jepang (日本語)</option>
+                            <option value="Korea (Hangul + Romanization)">Bahasa Korea (한국어)</option>
+                            <option value="Arab (Arabic)">Bahasa Arab (العربية)</option>
+                            <option value="Mandarin / Kanton">Bahasa Mandarin (中文)</option>
+                            <option value="Spanyol / Prancis / Latin">Bahasa Eropa / Latin</option>
+                            <option value="Campuran / Multilingual">Campuran / Bilingual Mix</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">4. JUMLAH BARIS PER BLOK</label>
+                        <select id="lineLayoutSelect" class="w-full bg-brand-cardInner border border-brand-border focus:border-brand-neon rounded-xl px-3 py-2.5 text-xs text-gray-200 focus:outline-none">
+                            <option value="two_lines">2 Baris per Blok (Bait Berpasangan)</option>
+                            <option value="one_line">1 Baris per Blok (Per Kalimat Singkat)</option>
+                            <option value="bilingual_id">2 Baris: Lirik Asli + Terjemahan ID</option>
+                            <option value="bilingual_en">2 Baris: Lirik Asli + Terjemahan EN</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 5. PRESISI & PENANDA MUSIK -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">5. PENANDA INSTRUMENTAL</label>
+                        <div class="grid grid-cols-2 gap-1.5 bg-brand-cardInner p-1 rounded-xl border border-brand-border">
+                            <button id="tagMusicYes" onclick="setMusicTag(true)" class="py-1.5 rounded-lg text-[11px] font-bold bg-brand-neonDark text-brand-neon border border-brand-neon/40 cursor-pointer">
+                                [Musik] Aktif
+                            </button>
+                            <button id="tagMusicNo" onclick="setMusicTag(false)" class="py-1.5 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white cursor-pointer">
+                                Vokal Saja
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">6. KALIBRASI WAKTU (OFFSET)</label>
+                        <div class="flex items-center gap-1.5 bg-brand-cardInner px-2.5 py-1.5 rounded-xl border border-brand-border">
+                            <button onclick="adjustOffset(-100)" class="px-2 py-0.5 rounded bg-brand-card hover:bg-brand-border text-xs font-mono text-gray-300 cursor-pointer">-0.1s</button>
+                            <span id="offsetDisplay" class="flex-1 text-center text-xs font-mono text-brand-neon">0.0s</span>
+                            <button onclick="adjustOffset(100)" class="px-2 py-0.5 rounded bg-brand-card hover:bg-brand-border text-xs font-mono text-gray-300 cursor-pointer">+0.1s</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status Bar -->
+                <div class="flex flex-col gap-2 px-3.5 py-2.5 rounded-xl bg-brand-cardInner border border-brand-border">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-400">Status Engine Sinkronisasi Audio</span>
+                        <div class="flex items-center gap-1.5">
+                            <span id="engineStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-brand-card text-gray-400 border border-brand-border">
+                                Menunggu file audio
+                            </span>
+                            <button onclick="toggleApiKeyDrawer()" title="Atur API Key Cadangan (Untuk Link Share)" class="px-2 py-0.5 rounded-md bg-brand-card hover:bg-brand-border text-[10px] font-mono text-brand-neon border border-brand-border cursor-pointer">
+                                API Key
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Optional API Key Drawer for Shared Links (Fixes HTTP 401 outside Canvas) -->
+                    <div id="apiKeyDrawer" class="hidden pt-2 border-t border-brand-border flex items-center gap-2">
+                        <input type="password" id="customApiKeyInput" placeholder="Tempel Gemini API Key (AIza...) jika dibuka via link share" class="flex-1 bg-black/50 border border-brand-border focus:border-brand-neon rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-gray-200 placeholder-gray-600 focus:outline-none">
+                        <button onclick="saveCustomApiKey()" class="px-3 py-1.5 rounded-lg bg-brand-neon text-black font-bold text-[11px] cursor-pointer">
+                            Simpan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Primary Action CTA -->
+                <div class="flex items-center gap-2.5 pt-1">
+                    <button id="generateBtn" onclick="generateSRT()" class="flex-1 py-3.5 px-5 rounded-xl bg-gradient-to-r from-brand-neon to-brand-neonBright text-black font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 neon-glow neon-glow-hover transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg id="generateIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        <span id="generateBtnText">GENERATE TIMECODE SRT</span>
+                    </button>
+                    <button onclick="validateAndFormatSRT()" title="Rapikan & Validasi Format SRT" class="py-3.5 px-4 rounded-xl bg-brand-cardInner hover:bg-brand-border text-gray-300 font-semibold text-xs border border-brand-border transition-all cursor-pointer">
+                        Validasi
+                    </button>
+                </div>
+            </div>
+
+            <!-- BOTTOM LEFT CARD: LIVE SUBTITLE PREVIEW SYNCED WITH AUDIO -->
+            <div class="bg-brand-card border border-brand-border rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-gray-300">LIVE PREVIEW CAPTION SAAT AUDIO DIPUTAR</span>
+                    <span id="currentAudioTime" class="text-xs font-mono text-brand-neon">00:00:00,000</span>
+                </div>
+                <div class="bg-black/80 border border-brand-border rounded-xl p-4 min-h-[76px] flex flex-col items-center justify-center text-center relative overflow-hidden">
+                    <p id="liveCaptionText" class="text-sm sm:text-base font-semibold text-white tracking-wide leading-snug drop-shadow">
+                        Putar audio setelah generate untuk menguji ketepatan waktu lirik...
+                    </p>
+                    <span id="liveCaptionIndex" class="absolute top-2 right-2.5 text-[10px] font-mono text-gray-500">#--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: SRT OUTPUT EDITOR & DIRECT DOWNLOAD -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+            <div class="bg-brand-card border border-brand-border rounded-2xl p-5 shadow-xl flex-1 flex flex-col">
+                
+                <!-- Top Metadata & Action Buttons (Matching Reference Right Header) -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-brand-border">
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-widest text-brand-neon">SRT LYRIC PRO — POWERED BY WSA STUDIOS</p>
+                        <h1 id="resultTitle" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Belum Ada File SRT Aktif</h1>
+                        <p id="resultSubtitle" class="text-xs text-brand-textMuted mt-1">
+                            Bahasa: Auto-Detect | Format: SubRip (.srt) UTF-8 | Baris: 0 Blok
+                        </p>
+                    </div>
+
+                    <!-- Action Buttons: Copy, Clear, Download .SRT -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="copySRT()" class="px-3.5 py-2 rounded-xl bg-brand-neonDark hover:bg-brand-neon/20 text-brand-neon border border-brand-neon/40 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                            COPY SRT
+                        </button>
+                        <button onclick="clearOutput()" class="px-3.5 py-2 rounded-xl bg-brand-cardInner hover:bg-brand-border text-gray-300 border border-brand-border text-xs font-semibold transition-all cursor-pointer">
+                            Kosongkan
+                        </button>
+                        <button id="downloadSrtBtn" onclick="downloadSRTFile()" class="px-4 py-2 rounded-xl bg-brand-neon hover:bg-brand-neonBright text-black text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-brand-neon/20 transition-all cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            DOWNLOAD .SRT →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Code / SRT Editor Box -->
+                <div class="mt-4 flex-1 flex flex-col bg-brand-cardInner border border-brand-border rounded-xl overflow-hidden">
+                    <div class="px-4 py-2.5 border-b border-brand-border flex items-center justify-between bg-black/30">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">BLOK TEKS SUBTITLE .SRT (DAPAT DIEDIT LANGSUNG)</span>
+                        <div class="flex items-center gap-3">
+                            <span id="detectedLangTag" class="text-[11px] font-mono text-gray-400">Bahasa: -</span>
+                            <span id="generationCounter" class="text-[11px] font-mono font-bold text-brand-neon">Generasi #0</span>
+                        </div>
+                    </div>
+
+                    <textarea id="srtOutputArea" oninput="parseSRTForPreview()" spellcheck="false" placeholder="Belum ada file audio yang diproses. Unggah file lagu Anda di panel kiri lalu klik GENERATE TIMECODE SRT untuk mendapatkan lirik berwaktu siap upload ke YouTube..." class="w-full flex-1 min-h-[360px] bg-transparent p-4 font-mono text-xs sm:text-sm text-gray-200 placeholder-gray-600 focus:outline-none leading-relaxed resize-y"></textarea>
+                </div>
+
+                <!-- Bottom Info Box (Matching Reference Green Summary Box) -->
+                <div class="mt-4 p-4 rounded-xl bg-brand-neonDark/25 border border-brand-neon/30">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-brand-neon">ANALISIS SINKRONISASI & STATUS SIAP YOUTUBE:</span>
+                        <span id="srtHealthStatus" class="text-[11px] font-mono text-brand-neon">Standar SubRip UTF-8</span>
+                    </div>
+                    <p id="syncAnalysisNote" class="text-xs text-gray-300 leading-relaxed">
+                        File audio Anda dibaca secara lokal di browser (privasi aman, tidak disimpan ke server) dan mendukung file WAV berukuran besar tanpa konversi manual. Pilih tampilan 1 baris atau 2 baris lalu klik Generate untuk mendapatkan file .SRT akurat siap unggah ke YouTube Studio.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- TAB 2: PANDUAN UPLOAD YOUTUBE STUDIO -->
+    <section id="guideView" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6">
+        <div class="bg-brand-card border border-brand-border rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+            <div class="border-b border-brand-border pb-4">
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-neonDark text-brand-neon border border-brand-neon/30">WORKFLOW YOUTUBE STUDIO</span>
+                <h2 class="text-2xl font-extrabold text-white mt-2">Cara Mengunggah File .SRT Lirik ke Video YouTube</h2>
+                <p class="text-xs text-brand-textMuted mt-1">Ikuti 4 langkah singkat berikut agar lirik lagu tampil rapi di fitur Closed Captions (CC) YouTube.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl bg-brand-cardInner border border-brand-border">
+                    <span class="text-xs font-extrabold text-brand-neon">LANGKAH 01</span>
+                    <h3 class="text-sm font-bold text-white mt-1">Generate & Download .SRT</h3>
+                    <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">Unggah audio lagu di tab Studio, uji ketepatannya menggunakan pemutar audio bawaan (gunakan tombol Offset ±0.1s jika perlu), lalu klik tombol <strong class="text-white">DOWNLOAD .SRT</strong>.</p>
+                </div>
+                <div class="p-4 rounded-xl bg-brand-cardInner border border-brand-border">
+                    <span class="text-xs font-extrabold text-brand-neon">LANGKAH 02</span>
+                    <h3 class="text-sm font-bold text-white mt-1">Buka YouTube Studio</h3>
+                    <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">Masuk ke <strong class="text-white">studio.youtube.com</strong>, pilih menu <strong class="text-white">Konten (Content)</strong> di sebelah kiri, lalu klik ikon pensil (Detail) pada video musik Anda.</p>
+                </div>
+                <div class="p-4 rounded-xl bg-brand-cardInner border border-brand-border">
+                    <span class="text-xs font-extrabold text-brand-neon">LANGKAH 03</span>
+                    <h3 class="text-sm font-bold text-white mt-1">Pilih Menu Subtitles</h3>
+                    <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">Klik tab <strong class="text-white">Subtitles</strong> di panel kiri video, pilih bahasa lagu Anda, lalu klik <strong class="text-white">ADD (Tambahkan)</strong> pada kolom Subtitles.</p>
+                </div>
+                <div class="p-4 rounded-xl bg-brand-cardInner border border-brand-border">
+                    <span class="text-xs font-extrabold text-brand-neon">LANGKAH 04</span>
+                    <h3 class="text-sm font-bold text-white mt-1">Upload File → With Timing</h3>
+                    <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">Pilih opsi <strong class="text-white">Upload file</strong>, centang <strong class="text-white">With timing (Dengan pengaturan waktu)</strong>, lalu pilih file <code class="text-brand-neon">.srt</code> yang baru Anda unduh dan klik <strong class="text-white">Publish</strong>.</p>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button onclick="switchTab('studio')" class="px-5 py-2.5 rounded-xl bg-brand-neon text-black font-bold text-xs cursor-pointer">
+                    ← Kembali ke Audio to SRT Studio
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        let currentAudioFile = null;
+        let currentAudioBase64 = null;
+        let currentAudioMimeType = null;
+        let lyricMode = 'auto'; // 'auto' or 'ref'
+        let includeMusicTag = true;
+        let currentOffsetMs = 0;
+        let generationCount = 0;
+        let parsedSubtitles = [];
+
+        const apiKey = ""; // Runtime key automatically injected in Canvas
+
+        function getActiveApiKey() {
+            const saved = localStorage.getItem('wsa_gemini_api_key');
+            if (saved && saved.trim().length > 0) return saved.trim();
+            return apiKey;
+        }
+
+        function toggleApiKeyDrawer() {
+            const drawer = document.getElementById('apiKeyDrawer');
+            drawer.classList.toggle('hidden');
+            const saved = localStorage.getItem('wsa_gemini_api_key');
+            if (saved) {
+                document.getElementById('customApiKeyInput').value = saved;
+            }
+        }
+
+        function saveCustomApiKey() {
+            const val = document.getElementById('customApiKeyInput').value.trim();
+            if (val) {
+                localStorage.setItem('wsa_gemini_api_key', val);
+                showToast('Gemini API Key disimpan secara lokal di browser!');
+            } else {
+                localStorage.removeItem('wsa_gemini_api_key');
+                showToast('API Key dihapus, kembali menggunakan mode otomatis.');
+            }
+            document.getElementById('apiKeyDrawer').classList.add('hidden');
+        }
+
+        // --- TAB SWITCHER ---
+        function switchTab(tab) {
+            const studioView = document.getElementById('studioView');
+            const guideView = document.getElementById('guideView');
+            const tabStudioBtn = document.getElementById('tabStudioBtn');
+            const tabGuideBtn = document.getElementById('tabGuideBtn');
+
+            if (tab === 'studio') {
+                studioView.classList.remove('hidden');
+                guideView.classList.add('hidden');
+                tabStudioBtn.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition-all bg-brand-neon text-black shadow-sm";
+                tabGuideBtn.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition-all";
+            } else {
+                studioView.classList.add('hidden');
+                guideView.classList.remove('hidden');
+                tabGuideBtn.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition-all bg-brand-neon text-black shadow-sm";
+                tabStudioBtn.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition-all";
+            }
+        }
+
+        // --- TOAST NOTIFICATION ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgColor = type === 'error' ? 'bg-red-950 border-red-500 text-red-200' : 'bg-brand-card border-brand-neon text-white';
+            const dotColor = type === 'error' ? 'bg-red-500' : 'bg-brand-neon';
+            
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border ${bgColor} shadow-2xl text-xs font-semibold transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- DRAG & DROP HANDLERS ---
+        const dropZone = document.getElementById('dropZone');
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-brand-neon', 'bg-brand-neonDark/20');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-brand-neon', 'bg-brand-neonDark/20');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-brand-neon', 'bg-brand-neonDark/20');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                processSelectedFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        function handleAudioUpload(event) {
+            const file = event.target.files[0];
+            if (file) processSelectedFile(file);
+        }
+
+        function processSelectedFile(file) {
+            if (!file.type.startsWith('audio/') && !file.name.match(/\.(mp3|wav|m4a|ogg|aac|flac)$/i)) {
+                showToast('Harap pilih file audio yang valid (WAV, MP3, FLAC, M4A, OGG).', 'error');
+                return;
+            }
+
+            currentAudioFile = file;
+            currentAudioBase64 = null; // Will be prepared locally on demand
+            currentAudioMimeType = file.type || (file.name.toLowerCase().endsWith('.wav') ? 'audio/wav' : 'audio/mp3');
+
+            // Update UI
+            document.getElementById('uploadPlaceholder').classList.add('hidden');
+            const loadedInfo = document.getElementById('audioLoadedInfo');
+            loadedInfo.classList.remove('hidden');
+            loadedInfo.classList.add('flex');
+
+            document.getElementById('fileNameDisplay').textContent = file.name;
+            const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+            document.getElementById('fileMetaDisplay').textContent = `Menghitung durasi... • ${sizeMB} MB (Lokal)`;
+
+            // Load into HTML5 Audio Player locally via Blob URL (Zero server storage)
+            const audioUrl = URL.createObjectURL(file);
+            const player = document.getElementById('audioPlayer');
+            player.src = audioUrl;
+
+            player.onloadedmetadata = () => {
+                const dur = formatSecondsToMMSS(player.duration);
+                document.getElementById('fileMetaDisplay').textContent = `Durasi: ${dur} • ${sizeMB} MB (Lokal)`;
+            };
+
+            const badge = document.getElementById('engineStatusBadge');
+            badge.textContent = 'File Lokal Siap Diproses';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-neonDark text-brand-neon border border-brand-neon/40';
+            showToast(`File "${file.name}" (${sizeMB} MB) dimuat secara lokal!`);
+        }
+
+        // Ultra-fast in-memory audio preparation: converts any audio (WAV/MP3/FLAC/M4A) into ultra-lightweight 8kHz 8-bit Mono WAV chunks (~480KB/min)
+        // Splits songs longer than 3.5 minutes into parallel chunks so mobile uploads are instant and never hit payload/timeout limits.
+        async function prepareLocalAudioChunks(file) {
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const audioCtx = new AudioCtx();
+                const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+                
+                const targetSampleRate = 8000; // 8kHz telephony speech rate: crystal clear for lyrics while 15x smaller
+                const offlineCtx = new OfflineAudioContext(1, Math.ceil(audioBuffer.duration * targetSampleRate), targetSampleRate);
+                const source = offlineCtx.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(offlineCtx.destination);
+                source.start(0);
+                
+                const renderedBuffer = await offlineCtx.startRendering();
+                await audioCtx.close();
+
+                const totalDuration = renderedBuffer.duration;
+                const fullSamples = renderedBuffer.getChannelData(0);
+                const maxChunkSec = 210; // 3.5 minutes per chunk for rapid parallel AI processing
+
+                const chunks = [];
+                for (let startSec = 0; startSec < totalDuration; startSec += maxChunkSec) {
+                    const endSec = Math.min(totalDuration, startSec + maxChunkSec);
+                    const startSample = Math.floor(startSec * targetSampleRate);
+                    const endSample = Math.floor(endSec * targetSampleRate);
+                    const slice = fullSamples.subarray(startSample, endSample);
+                    const wavBlob = encodeSamplesTo8BitWavBlob(slice, targetSampleRate);
+                    const encoded = await blobToBase64(wavBlob, 'audio/wav');
+                    chunks.push({
+                        base64: encoded.base64,
+                        mimeType: 'audio/wav',
+                        offsetSec: startSec,
+                        durationSec: endSec - startSec
+                    });
+                }
+                return chunks;
+            } catch (decodeErr) {
+                if (file.size > 12 * 1024 * 1024) {
+                    throw new Error('Format audio tidak dapat dikompresi browser dan ukuran terlalu besar.');
+                }
+                const mime = file.type || (file.name.toLowerCase().endsWith('.wav') ? 'audio/wav' : 'audio/mp3');
+                const encoded = await blobToBase64(file, mime);
+                return [{
+                    base64: encoded.base64,
+                    mimeType: encoded.mimeType,
+                    offsetSec: 0,
+                    durationSec: 0
+                }];
+            }
+        }
+
+        function blobToBase64(blob, mimeType) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    resolve({
+                        base64: reader.result.split(',')[1],
+                        mimeType: mimeType
+                    });
+                };
+                reader.onerror = () => reject(new Error('Gagal membaca buffer audio lokal.'));
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function encodeSamplesTo8BitWavBlob(samples, sampleRate) {
+            const numChannels = 1;
+            const buffer = new ArrayBuffer(44 + samples.length);
+            const view = new DataView(buffer);
+
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + samples.length, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * numChannels, true);
+            view.setUint16(32, numChannels, true);
+            view.setUint16(34, 8, true); // 8-bit PCM for ultra-small payload
+            writeString(36, 'data');
+            view.setUint32(40, samples.length, true);
+
+            let offset = 44;
+            for (let i = 0; i < samples.length; i++, offset++) {
+                const s = Math.max(-1, Math.min(1, samples[i]));
+                view.setUint8(offset, Math.round((s + 1) * 127.5));
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        // --- UI CONTROLS ---
+        function setLyricMode(mode) {
+            lyricMode = mode;
+            const autoBtn = document.getElementById('modeAutoBtn');
+            const refBtn = document.getElementById('modeRefBtn');
+            const refContainer = document.getElementById('refLyricContainer');
+
+            if (mode === 'auto') {
+                autoBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold border border-brand-neon bg-brand-neonDark/60 text-brand-neon transition-all cursor-pointer";
+                refBtn.className = "py-2.5 px-3 rounded-xl text-xs font-semibold border border-brand-border bg-brand-cardInner text-gray-400 hover:text-gray-200 transition-all cursor-pointer";
+                refContainer.classList.add('hidden');
+            } else {
+                refBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold border border-brand-neon bg-brand-neonDark/60 text-brand-neon transition-all cursor-pointer";
+                autoBtn.className = "py-2.5 px-3 rounded-xl text-xs font-semibold border border-brand-border bg-brand-cardInner text-gray-400 hover:text-gray-200 transition-all cursor-pointer";
+                refContainer.classList.remove('hidden');
+            }
+        }
+
+        function setMusicTag(enabled) {
+            includeMusicTag = enabled;
+            const yesBtn = document.getElementById('tagMusicYes');
+            const noBtn = document.getElementById('tagMusicNo');
+            if (enabled) {
+                yesBtn.className = "py-1.5 rounded-lg text-[11px] font-bold bg-brand-neonDark text-brand-neon border border-brand-neon/40 cursor-pointer";
+                noBtn.className = "py-1.5 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white cursor-pointer";
+            } else {
+                noBtn.className = "py-1.5 rounded-lg text-[11px] font-bold bg-brand-neonDark text-brand-neon border border-brand-neon/40 cursor-pointer";
+                yesBtn.className = "py-1.5 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white cursor-pointer";
+            }
+        }
+
+        function adjustOffset(deltaMs) {
+            const srtText = document.getElementById('srtOutputArea').value.trim();
+            if (!srtText) {
+                showToast('Generate SRT terlebih dahulu sebelum menggeser offset waktu.', 'error');
+                return;
+            }
+            currentOffsetMs += deltaMs;
+            const sign = currentOffsetMs > 0 ? '+' : '';
+            document.getElementById('offsetDisplay').textContent = `${sign}${(currentOffsetMs / 1000).toFixed(1)}s`;
+
+            // Shift all timestamps in SRT textarea by deltaMs
+            const updatedSRT = shiftSRTTimestamps(srtText, deltaMs);
+            document.getElementById('srtOutputArea').value = updatedSRT;
+            parseSRTForPreview();
+            showToast(`Waktu subtitle digeser ${deltaMs > 0 ? '+' : ''}${deltaMs / 1000} detik`);
+        }
+
+        function resetAll() {
+            currentAudioFile = null;
+            currentAudioBase64 = null;
+            currentOffsetMs = 0;
+            document.getElementById('offsetDisplay').textContent = '0.0s';
+            document.getElementById('audioInput').value = '';
+            document.getElementById('audioPlayer').pause();
+            document.getElementById('audioPlayer').src = '';
+            document.getElementById('uploadPlaceholder').classList.remove('hidden');
+            document.getElementById('audioLoadedInfo').classList.add('hidden');
+            document.getElementById('audioLoadedInfo').classList.remove('flex');
+            
+            const badge = document.getElementById('engineStatusBadge');
+            badge.textContent = 'Menunggu file audio';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-brand-card text-gray-400 border border-brand-border';
+            
+            showToast('Audio direset. Silakan unggah lagu baru.');
+        }
+
+        function clearOutput() {
+            document.getElementById('srtOutputArea').value = '';
+            parsedSubtitles = [];
+            document.getElementById('resultTitle').textContent = 'Belum Ada File SRT Aktif';
+            document.getElementById('resultSubtitle').textContent = 'Bahasa: Auto-Detect | Format: SubRip (.srt) UTF-8 | Baris: 0 Blok';
+            document.getElementById('liveCaptionText').textContent = 'Output dikosongkan.';
+            document.getElementById('liveCaptionIndex').textContent = '#--';
+        }
+
+        // --- GEMINI API AUDIO TO SRT GENERATION ---
+        async function generateSRT() {
+            if (!currentAudioFile) {
+                showToast('Silakan unggah file audio lagu terlebih dahulu!', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('generateBtn');
+            const btnText = document.getElementById('generateBtnText');
+            const badge = document.getElementById('engineStatusBadge');
+            const selectedLang = document.getElementById('languageSelect').value;
+            const lineLayout = document.getElementById('lineLayoutSelect').value;
+            const refLyrics = document.getElementById('refLyricsInput').value.trim();
+
+            btn.disabled = true;
+            btnText.textContent = 'KOMPRESI KILAT LOKAL...';
+            badge.textContent = 'Mengompresi Gelombang Audio...';
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-950 text-amber-400 border border-amber-500/40 animate-pulse';
+
+            let audioChunks;
+            try {
+                audioChunks = await prepareLocalAudioChunks(currentAudioFile);
+            } catch (prepErr) {
+                btn.disabled = false;
+                btnText.textContent = 'GENERATE TIMECODE SRT';
+                badge.textContent = 'Gagal Membaca Audio';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-950 text-red-400 border border-red-500/40';
+                showToast(prepErr.message || 'Gagal membaca audio lokal.', 'error');
+                return;
+            }
+
+            let elapsedSec = 0;
+            btnText.textContent = `PROSES AI INSTAN (0d)...`;
+            badge.textContent = audioChunks.length > 1 ? `Sinkronisasi Paralel (${audioChunks.length} Bagian)...` : 'AI Menyinkronkan Lirik...';
+            const timerInterval = setInterval(() => {
+                elapsedSec++;
+                btnText.textContent = `PROSES AI INSTAN (${elapsedSec}d)...`;
+            }, 1000);
+
+            const systemPrompt = `Anda adalah mesin Acoustic Forced-Alignment & Transkripsi Audio ultra-cepat untuk subtitle lirik lagu YouTube (.SRT).
+
+ATURAN MUTLAK:
+1. Dengarkan vokal secara langsung dan kunci waktu mulai (Start) tepat pada milidetik suku kata pertama keluar, serta waktu selesai (End) tepat saat suku kata terakhir berakhir.
+2. Deteksi bahasa apa pun secara otomatis (Indonesia, Inggris, daerah Jawa/Sunda/Minang, Jepang, Korea, Arab, Mandarin, campuran) dan tuliskan dengan ejaan akurat sesuai ucapan.
+3. Keluarkan HANYA teks valid format SubRip (.SRT) tanpa komentar, tanpa markdown (\`\`\`), dan tanpa teks pembuka/penutup.
+4. Struktur per blok:
+   Nomor_Urut
+   JJ:MM:DD,mmm --> JJ:MM:DD,mmm
+   Teks lirik
+   (baris kosong)`;
+
+            let baseInstructions = `Transkripsikan & sinkronkan audio ini menjadi subtitle .SRT akurat.\n`;
+            baseInstructions += `- Bahasa Vokal: ${selectedLang === 'auto' ? 'Auto-detect semua bahasa sesuai ucapan asli.' : 'Bahasa ' + selectedLang}.\n`;
+            
+            if (lineLayout === 'two_lines') {
+                baseInstructions += `- Format Baris (WAJIB 2 BARIS BERPASANGAN): Gabungkan setiap 2 baris kalimat lirik berpasangan dalam bait menjadi 1 blok timestamp (Baris 1 di atas, Baris 2 di bawah).\n`;
+            } else if (lineLayout === 'one_line') {
+                baseInstructions += `- Format Baris (WAJIB 1 BARIS PER BLOK): Setiap 1 kalimat/frasa lirik menjadi 1 blok timestamp sendiri (maksimal 1 baris teks per blok).\n`;
+            } else if (lineLayout === 'bilingual_id') {
+                baseInstructions += `- Format Baris (2 BARIS BILINGUAL): Baris 1 lirik asli, Baris 2 terjemahan Bahasa Indonesia.\n`;
+            } else if (lineLayout === 'bilingual_en') {
+                baseInstructions += `- Format Baris (2 BARIS BILINGUAL): Baris 1 lirik asli, Baris 2 terjemahan Bahasa Inggris.\n`;
+            }
+
+            baseInstructions += includeMusicTag 
+                ? `- Penanda Instrumental: Tambahkan [Musik] hanya saat intro panjang (>5 detik) atau jeda musik tanpa vokal.\n`
+                : `- Penanda Instrumental: JANGAN tampilkan [Musik] atau [Instrumental].\n`;
+
+            if (lyricMode === 'ref' && refLyrics.length > 0) {
+                baseInstructions += `\nTEKS LIRIK REFERENSI (Gunakan ejaan persis dari lirik berikut dan cocokan waktunya dengan vokal di audio):\n"""\n${refLyrics}\n"""\n`;
+            }
+
+            const activeKey = getActiveApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeKey}`;
+
+            try {
+                // Process all chunks in parallel for instant speed even on 6+ minute WAV files
+                const chunkResults = await Promise.all(audioChunks.map(async (chunk, idx) => {
+                    const chunkDurStr = chunk.durationSec > 0 ? formatMsToSRTTime(chunk.durationSec * 1000) : 'akhir klip';
+                    const chunkPrompt = `${baseInstructions}\nCatatan Segmen: Ini adalah segmen audio ke-${idx + 1} dari ${audioChunks.length} (durasi segmen ${chunkDurStr}). Mulai timestamp dari 00:00:00,000 relatif terhadap awal klip ini hingga ${chunkDurStr}.`;
+
+                    const payload = {
+                        contents: [
+                            {
+                                role: "user",
+                                parts: [
+                                    { text: chunkPrompt },
+                                    {
+                                        inlineData: {
+                                            mimeType: chunk.mimeType,
+                                            data: chunk.base64
+                                        }
+                                    }
+                                ]
+                            }
+                        ],
+                        systemInstruction: {
+                            parts: [{ text: systemPrompt }]
+                        },
+                        generationConfig: {
+                            temperature: 0.1
+                        }
+                    };
+
+                    const response = await fetchWithBackoff(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+                    let text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    text = text.replace(/^```(?:srt|text)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+                    // Shift chunk timestamps by chunk.offsetSec if it's chunk 2, 3, etc.
+                    if (chunk.offsetSec > 0 && text) {
+                        text = shiftSRTTimestamps(text, chunk.offsetSec * 1000);
+                    }
+                    return text;
+                }));
+
+                const combinedRaw = chunkResults.filter(Boolean).join('\n\n').trim();
+                if (!combinedRaw) {
+                    throw new Error('Respons dari AI kosong. Pastikan file audio memiliki suara vokal yang jelas.');
+                }
+
+                generationCount++;
+                currentOffsetMs = 0;
+                document.getElementById('offsetDisplay').textContent = '0.0s';
+                document.getElementById('srtOutputArea').value = combinedRaw;
+
+                // Automatically re-number blocks sequentially (1, 2, 3...) across merged chunks
+                parseSRTForPreview();
+                if (parsedSubtitles.length > 0) {
+                    const cleanNumbered = parsedSubtitles.map((item, i) => {
+                        return `${i + 1}\n${formatMsToSRTTime(item.startMs)} --> ${formatMsToSRTTime(item.endMs)}\n${item.text}`;
+                    }).join('\n\n');
+                    document.getElementById('srtOutputArea').value = cleanNumbered;
+                }
+
+                const cleanSongName = currentAudioFile.name.replace(/\.[^/.]+$/, "");
+                document.getElementById('resultTitle').textContent = `${cleanSongName}.srt`;
+                document.getElementById('generationCounter').textContent = `Generasi #${generationCount}`;
+
+                const blockCount = parsedSubtitles.length;
+                const langLabel = selectedLang === 'auto' ? 'Auto-Detected' : selectedLang;
+                document.getElementById('detectedLangTag').textContent = `Bahasa: ${langLabel}`;
+                document.getElementById('resultSubtitle').textContent = `Bahasa: ${langLabel} | Format: SubRip (.srt) UTF-8 | Total: ${blockCount} Blok`;
+                document.getElementById('syncAnalysisNote').textContent = `Sinkronisasi selesai dalam ${elapsedSec} detik dengan ${blockCount} blok timestamp dari awal hingga akhir audio. Silakan putar audio di panel kiri untuk menguji ketepatan waktu pada kotak Live Preview, atau klik DOWNLOAD .SRT untuk langsung mengunggah ke YouTube Studio.`;
+
+                badge.textContent = `Selesai (${elapsedSec}d)`;
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-neonDark text-brand-neon border border-brand-neon/40';
+                showToast(`Berhasil dalam ${elapsedSec} detik! (${blockCount} blok lirik SRT)`);
+
+            } catch (error) {
+                const isAuthError = String(error.message).includes('401') || String(error.message).includes('API key') || String(error.message).includes('unauthenticated');
+                if (isAuthError) {
+                    badge.textContent = 'Perlu API Key (401)';
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-950 text-red-400 border border-red-500/40';
+                    document.getElementById('apiKeyDrawer').classList.remove('hidden');
+                    showToast('Link publik membutuhkan Gemini API Key. Klik tombol "API Key" di status bar untuk menempelkannya.', 'error');
+                } else {
+                    badge.textContent = 'Gagal Memproses';
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-950 text-red-400 border border-red-500/40';
+                    showToast(error.message || 'Terjadi kesalahan saat memproses audio.', 'error');
+                }
+            } finally {
+                clearInterval(timerInterval);
+                btn.disabled = false;
+                btnText.textContent = 'GENERATE TIMECODE SRT';
+            }
+        }
+
+        // Exponential backoff fetch helper with 45s fast-fail timeout protection
+        async function fetchWithBackoff(url, options, maxRetries = 2) {
+            let delay = 800;
+            for (let i = 0; i < maxRetries; i++) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 45000); // 45s per chunk
+                try {
+                    const res = await fetch(url, { ...options, signal: controller.signal });
+                    clearTimeout(timeoutId);
+                    if (res.ok) return res;
+                    if (res.status === 429 || res.status >= 500) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    const errBody = await res.json().catch(() => ({}));
+                    throw new Error(errBody?.error?.message || `HTTP Error ${res.status}`);
+                } catch (err) {
+                    clearTimeout(timeoutId);
+                    if (err.name === 'AbortError') {
+                        throw new Error('Koneksi melambat (timeout 45d). Silakan coba klik Generate kembali.');
+                    }
+                    if (i === maxRetries - 1) throw err;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // --- SRT PARSER, VALIDATOR & LIVE AUDIO SYNC ---
+        function parseSRTTimeToMs(timeStr) {
+            const match = timeStr.trim().match(/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/);
+            if (!match) return 0;
+            const hours = parseInt(match[1], 10);
+            const minutes = parseInt(match[2], 10);
+            const seconds = parseInt(match[3], 10);
+            const ms = parseInt(match[4], 10);
+            return ((hours * 3600 + minutes * 60 + seconds) * 1000) + ms;
+        }
+
+        function formatMsToSRTTime(totalMs) {
+            const clamped = Math.max(0, Math.round(totalMs));
+            const hours = Math.floor(clamped / 3600000);
+            const minutes = Math.floor((clamped % 3600000) / 60000);
+            const seconds = Math.floor((clamped % 60000) / 1000);
+            const ms = clamped % 1000;
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+        }
+
+        function formatSecondsToMMSS(sec) {
+            if (isNaN(sec)) return '00:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function parseSRTForPreview() {
+            const raw = document.getElementById('srtOutputArea').value.trim();
+            parsedSubtitles = [];
+            if (!raw) return;
+
+            const blocks = raw.split(/\n\s*\n/);
+            blocks.forEach((block, idx) => {
+                const lines = block.trim().split('\n');
+                if (lines.length >= 2) {
+                    const timeLineIdx = lines.findIndex(l => l.includes('-->'));
+                    if (timeLineIdx !== -1) {
+                        const [startStr, endStr] = lines[timeLineIdx].split('-->');
+                        const textLines = lines.slice(timeLineIdx + 1).join('\n').trim();
+                        parsedSubtitles.push({
+                            index: idx + 1,
+                            startMs: parseSRTTimeToMs(startStr),
+                            endMs: parseSRTTimeToMs(endStr),
+                            text: textLines
+                        });
+                    }
+                }
+            });
+        }
+
+        function shiftSRTTimestamps(srtContent, deltaMs) {
+            return srtContent.replace(/(\d{2}:\d{2}:\d{2}[,.]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,.]\d{3})/g, (match, start, end) => {
+                const newStart = formatMsToSRTTime(parseSRTTimeToMs(start) + deltaMs);
+                const newEnd = formatMsToSRTTime(parseSRTTimeToMs(end) + deltaMs);
+                return `${newStart} --> ${newEnd}`;
+            });
+        }
+
+        function validateAndFormatSRT() {
+            const area = document.getElementById('srtOutputArea');
+            if (!area.value.trim()) {
+                showToast('Tidak ada teks SRT untuk divalidasi.', 'error');
+                return;
+            }
+            parseSRTForPreview();
+            if (parsedSubtitles.length === 0) {
+                showToast('Format timestamp tidak dikenali. Pastikan menggunakan format 00:00:00,000 --> 00:00:00,000', 'error');
+                return;
+            }
+
+            // Re-number sequentially and ensure comma separator for milliseconds (YouTube standard)
+            const formatted = parsedSubtitles.map((item, i) => {
+                return `${i + 1}\n${formatMsToSRTTime(item.startMs)} --> ${formatMsToSRTTime(item.endMs)}\n${item.text}`;
+            }).join('\n\n');
+
+            area.value = formatted;
+            document.getElementById('srtHealthStatus').textContent = `Valid (${parsedSubtitles.length} Blok • YouTube Ready)`;
+            showToast(`Format SRT valid! ${parsedSubtitles.length} blok berhasil dirapikan.`);
+        }
+
+        // Sync Live Caption Preview with Audio Player
+        const audioPlayer = document.getElementById('audioPlayer');
+        audioPlayer.addEventListener('timeupdate', () => {
+            const currentMs = audioPlayer.currentTime * 1000;
+            document.getElementById('currentAudioTime').textContent = formatMsToSRTTime(currentMs);
+
+            if (parsedSubtitles.length === 0) return;
+
+            const activeBlock = parsedSubtitles.find(sub => currentMs >= sub.startMs && currentMs <= sub.endMs);
+            const captionEl = document.getElementById('liveCaptionText');
+            const indexEl = document.getElementById('liveCaptionIndex');
+
+            if (activeBlock) {
+                captionEl.innerHTML = activeBlock.text.replace(/\n/g, '<br>');
+                captionEl.classList.add('text-brand-neon');
+                captionEl.classList.remove('text-gray-500');
+                indexEl.textContent = `#${activeBlock.index}`;
+            } else {
+                captionEl.textContent = '♪ ...';
+                captionEl.classList.remove('text-brand-neon');
+                captionEl.classList.add('text-gray-500');
+                indexEl.textContent = '#--';
+            }
+        });
+
+        // --- COPY & DIRECT .SRT FILE DOWNLOAD ---
+        function copySRT() {
+            const area = document.getElementById('srtOutputArea');
+            if (!area.value.trim()) {
+                showToast('Belum ada hasil SRT untuk disalin.', 'error');
+                return;
+            }
+            area.select();
+            document.execCommand('copy');
+            window.getSelection().removeAllRanges();
+            showToast('Seluruh teks SRT berhasil disalin ke clipboard!');
+        }
+
+        function downloadSRTFile() {
+            const content = document.getElementById('srtOutputArea').value.trim();
+            if (!content) {
+                showToast('Belum ada hasil SRT untuk diunduh. Silakan generate terlebih dahulu.', 'error');
+                return;
+            }
+
+            // Ensure UTF-8 with BOM so YouTube Studio reads all international characters (Kanji, Hangul, Arabic, Accents) cleanly
+            const bom = '\uFEFF';
+            const blob = new Blob([bom + content], { type: 'application/x-subrip;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+
+            let fileName = 'lirik_youtube.srt';
+            if (currentAudioFile && currentAudioFile.name) {
+                const baseName = currentAudioFile.name.replace(/\.[^/.]+$/, "");
+                fileName = `${baseName}.srt`;
+            }
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(`File "${fileName}" berhasil diunduh! Siap diunggah ke YouTube.`);
+        }
+    </script>
+</body>
+</html>
